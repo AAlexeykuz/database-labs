@@ -1,4 +1,3 @@
--- Active: 1797437727580@@127.0.0.1@5432@lab7
 INSERT INTO
     users (full_name, email)
 SELECT 'Имя №' || g, 'email' || g || '@mail.ru'

@@ -1,27 +1,43 @@
--- [Запрос 1]
+-- фильтрация JSONB через @> из пункта 6
 EXPLAIN (
     ANALYZE,
     BUFFERS
 )
-SELECT id, title, price
+SELECT
+    id,
+    title,
+    price,
+    attributes ->> 'size' AS size,
+    attributes ->> 'season' AS season
 FROM products
 WHERE
-    attributes @> '{"season": "winter", "size": "S"}';
+    attributes @> '{"season": "winter", "size": "S"}'
+ORDER BY price ASC;
 
--- Создание GIN-индекса для поиска вхождения по JSONB-полю attributes
+-- GIN-индекс для поиска вхождения по JSONB-полю attributes
 CREATE INDEX idx_products_attributes_gin ON products USING GIN (attributes);
 
--- [Запрос 2]
+-- многотабличная выборка из пункта 3 с фильтром по продавцу и цене
 EXPLAIN (
     ANALYZE,
     BUFFERS
 )
-SELECT id, title, price
-FROM products
+SELECT
+    products.id AS product_id,
+    products.title AS product_title,
+    products.price AS product_price,
+    categories.name AS category_name,
+    sellers.store_name
+FROM
+    products
+    JOIN categories ON products.category_id = categories.id
+    JOIN sellers ON products.seller_id = sellers.user_id
 WHERE
-    category_id = 1
-    AND price BETWEEN 1000 AND 3000
-ORDER BY price DESC;
+    products.seller_id = (
+        SELECT user_id
+        FROM sellers
+        LIMIT 1
+    )
+    AND products.price > 5000;
 
--- Создание составного B-tree индекса под категорию и цену
-CREATE INDEX idx_products_category_price ON products (category_id, price DESC);
+CREATE INDEX idx_products_seller_price ON products (seller_id, price);
